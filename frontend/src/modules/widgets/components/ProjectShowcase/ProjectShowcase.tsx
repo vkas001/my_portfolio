@@ -2,22 +2,32 @@ import { useEffect, useState } from 'react';
 import { useProjects } from '@/modules/projects';
 import { useContent } from '@/context/ContentContext';
 import { ExternalLink, Github } from 'lucide-react';
+import type { WidgetProps } from '@/types';
 
-export default function ProjectShowcase() {
+export default function ProjectShowcase({ settings }: WidgetProps) {
   const projects = useProjects();
   const { loading } = useContent();
-  const featured = projects.filter((p) => p.featured);
+  const featuredOnly = settings.featuredOnly !== false;
+  const safeProjects = Array.isArray(projects) ? projects : [];
+  const pool = featuredOnly ? safeProjects.filter((p) => p.featured) : safeProjects;
+  const rotateSeconds = Math.max(0, Number(settings.rotateSeconds ?? 5) || 0);
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
-    if (featured.length < 2) return;
-    const t = setInterval(() => setIdx((i) => (i + 1) % featured.length), 5000);
+    if (pool.length < 2 || rotateSeconds <= 0) return;
+    const t = setInterval(() => setIdx((i) => (i + 1) % pool.length), rotateSeconds * 1000);
     return () => clearInterval(t);
-  }, [featured.length]);
+  }, [pool.length, rotateSeconds]);
 
-  const p = featured.length ? featured[idx % featured.length] : undefined;
+  const p = pool.length ? pool[idx % pool.length] : undefined;
 
-  if (!p) return <p className="text-xs" style={{ color: 'var(--text-low)' }}>{loading ? 'Loading projects…' : 'No featured projects yet.'}</p>;
+  if (!p) {
+    return (
+      <p className="text-xs" style={{ color: 'var(--text-low)' }}>
+        {loading ? 'Loading projects…' : featuredOnly ? 'No featured projects yet.' : 'No projects yet.'}
+      </p>
+    );
+  }
 
   return (
     <div key={p.id} className="flex flex-col h-full gap-1.5 fade-in">

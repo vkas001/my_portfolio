@@ -1,8 +1,8 @@
 import type { ComponentType, LazyExoticComponent } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import type { WidgetPlacement } from '@/styles/theme';
+import type { WidgetPlacement, WidgetSettings, WidgetSettingValue } from '@/styles/theme';
 
-export type { WidgetPlacement };
+export type { WidgetPlacement, WidgetSettings, WidgetSettingValue };
 
 export type AppId =
   | 'about' | 'skills' | 'projects' | 'experience' | 'education' | 'hobbies' | 'blogs' | 'contact' | 'settings' | 'widgets' | 'auth' | 'editor';
@@ -63,13 +63,34 @@ export interface WindowState {
 
 export type WidgetVariant = 'small' | 'medium' | 'large' | 'wide' | 'tall';
 
+export interface WidgetProps {
+  settings: WidgetSettings;
+}
+
+export interface WidgetSettingOption {
+  value: string | number;
+  label: string;
+}
+
+export interface WidgetSettingField {
+  key: string;
+  label: string;
+  description?: string;
+  type: 'text' | 'toggle' | 'select';
+  defaultValue: WidgetSettingValue;
+  placeholder?: string;
+  maxLength?: number;
+  options?: WidgetSettingOption[];
+}
+
 export interface WidgetMeta {
   id: string;
   name: string;
   description: string;
-  component: LazyExoticComponent<ComponentType> | ComponentType;
+  component: LazyExoticComponent<ComponentType<WidgetProps>> | ComponentType<WidgetProps>;
   variants: Partial<Record<WidgetVariant, { w: number; h: number }>>;
   defaultVariant: WidgetVariant;
+  settings?: WidgetSettingField[];
 }
 
 export interface NotificationItem {

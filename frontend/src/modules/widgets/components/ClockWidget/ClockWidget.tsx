@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTheme } from '@/context/ThemeContext';
+import type { WidgetProps } from '@/types';
 
-export default function ClockWidget() {
+export default function ClockWidget({ settings }: WidgetProps) {
   const { theme } = useTheme();
   const [now, setNow] = useState(new Date());
+  const format = settings.format === '12h' || settings.format === '24h' ? settings.format : theme.clockFormat;
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -13,7 +15,7 @@ export default function ClockWidget() {
   const time = now.toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: theme.clockFormat === '12h',
+    hour12: format === '12h',
   });
 
   const date = theme.dateFormat === 'long'
@@ -25,9 +27,11 @@ export default function ClockWidget() {
       <p className="text-3xl font-bold tabular-nums" style={{ color: 'var(--accent)' }}>
         {time}
       </p>
-      <p className="text-xs" style={{ color: 'var(--text-mid)' }}>
-        {date}
-      </p>
+      {settings.showDate !== false && (
+        <p className="text-xs" style={{ color: 'var(--text-mid)' }}>
+          {date}
+        </p>
+      )}
     </div>
   );
 }

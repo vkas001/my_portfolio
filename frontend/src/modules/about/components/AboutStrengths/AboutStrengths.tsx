@@ -3,7 +3,8 @@ import { sectionIcon } from '@/modules/about';
 import ProseText from '@/components/ui/ProseText/ProseText';
 
 export default function AboutStrengths({ profile }: { profile: Profile }) {
-  const hasStrengths = profile.strengths.length > 0;
+  const strengths = Array.isArray(profile.strengths) ? profile.strengths : [];
+  const hasStrengths = strengths.length > 0;
   const Icon = sectionIcon(profile.strengthsIcon);
   const title = profile.strengthsTitle || "What I'm good at";
   return (
@@ -17,7 +18,7 @@ export default function AboutStrengths({ profile }: { profile: Profile }) {
 
       {hasStrengths && (
         <div className="grid grid-cols-12 gap-2">
-          {profile.strengths.map((strength, i) => {
+          {strengths.map((strength, i) => {
             const ItemIcon = sectionIcon(strength.icon);
             return (
               <div

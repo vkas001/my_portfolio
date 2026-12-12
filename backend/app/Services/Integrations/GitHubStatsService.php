@@ -17,15 +17,20 @@ class GitHubStatsService
     private const TTL_SECONDS = 600;
 
     /** @return array<string, mixed> */
-    public function stats(): array
+    public function stats(?string $username = null): array
     {
-        if ($cached = Cache::get(self::CACHE_KEY)) {
-            return $cached;
+        $override = trim((string) $username);
+        $configured = config('services.github.username');
+        $username = $override !== '' ? $override : (is_string($configured) ? trim($configured) : '');
+
+        if ($username === '') {
+            throw new GitHubUnavailableException('GITHUB_USERNAME not configured', 404);
         }
 
-        $username = config('services.github.username');
-        if (! $username) {
-            throw new GitHubUnavailableException('GITHUB_USERNAME not configured', 404);
+        $cacheKey = self::CACHE_KEY.':'.strtolower($username);
+
+        if ($cached = Cache::get($cacheKey)) {
+            return $cached;
         }
 
         try {
@@ -88,7 +93,7 @@ class GitHubStatsService
                 }
             }
 
-            Cache::put(self::CACHE_KEY, $stats, now()->addSeconds(self::TTL_SECONDS));
+            Cache::put($cacheKey, $stats, now()->addSeconds(self::TTL_SECONDS));
 
             return $stats;
         } catch (\Throwable $e) {

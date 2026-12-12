@@ -262,12 +262,17 @@ export interface ThemeState {
   dateFormat: DateFormat;
 }
 
+export type WidgetSettingValue = string | number | boolean | null;
+
+export type WidgetSettings = Record<string, WidgetSettingValue>;
+
 export interface WidgetPlacement {
   id: string;          // widget type id, e.g. 'profile-card'
   instance: string;    // unique instance id
   x: number; y: number;   // px offsets on desktop
   w: number; h: number;   // px size
   variant: string;        // widget variant key
+  settings?: WidgetSettings;
 }
 
 // Taskbar bar height (px) per style + app-icon size — the bar breathes with
@@ -619,6 +624,7 @@ export function loadTheme(key: string = GUEST_THEME_KEY): ThemeState {
       merged.startupWindows = [];
     }
     if (!Array.isArray(merged.startupWindows)) merged.startupWindows = [];
+    if (!Array.isArray(merged.widgets)) merged.widgets = [];
     // Web view availability is server-authoritative: never let a guest's
     // local copy pin a stale flag (admin disabled, then re-enabled).
     if (key === GUEST_THEME_KEY) merged.webViewEnabled = DEFAULT_THEME.webViewEnabled;

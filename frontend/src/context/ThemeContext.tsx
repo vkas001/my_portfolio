@@ -104,7 +104,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     saveTheme(themeRef.current, themeKeyRef.current);
     const incoming = loadTheme(nextKey);
     const b = getWorkspaceBounds(themeRef.current);
-    const widgets = (incoming.widgets ?? []).map((p) => ({ ...p, ...fitRectInBounds(p, b) }));
+    const incomingWidgets = Array.isArray(incoming.widgets) ? incoming.widgets : [];
+    const widgets = incomingWidgets.map((p) => ({ ...p, ...fitRectInBounds(p, b) }));
     setThemeKey(nextKey);
     setThemeState({ ...incoming, widgets });
     hydratedRef.current = false;
@@ -152,7 +153,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         Array.isArray(startup) &&
         startup.length === LEGACY_DEFAULT_STARTUP_WINDOWS.length &&
         LEGACY_DEFAULT_STARTUP_WINDOWS.every((id) => startup.includes(id));
-      const serverWidgets = (server.widgets as ThemeState['widgets']) ?? undefined;
+      const serverWidgets = Array.isArray(server.widgets) ? (server.widgets as ThemeState['widgets']) : undefined;
       setThemeState((prev) => {
         const base = { ...DEFAULT_THEME, ...server, startupWindows: isLegacyStale ? [] : startup };
         if (typeof base.webViewEnabled !== 'boolean') base.webViewEnabled = DEFAULT_THEME.webViewEnabled;

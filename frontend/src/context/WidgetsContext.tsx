@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { fitWidgetRect, followBoundsChange, getWorkspaceBounds, nextWidgetSlot, type ViewportBounds } from '@/lib/osLayout';
-import type { WidgetMeta, WidgetPlacement, WidgetVariant } from '@/types';
+import type { WidgetMeta, WidgetPlacement, WidgetSettings, WidgetVariant } from '@/types';
 import { sound } from '@/lib/sound';
 import toast from 'react-hot-toast';
 
@@ -21,6 +21,7 @@ interface WidgetsContextValue {
   addWidget: (id: string) => void;
   removeWidget: (instance: string) => void;
   updateWidgetPlacement: (instance: string, patch: Partial<WidgetPlacement>) => void;
+  updateWidgetSettings: (instance: string, patch: WidgetSettings) => void;
   moveWidgetVariant: (instance: string, variant: WidgetVariant) => void;
 }
 
@@ -50,7 +51,7 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
   themeRef.current = theme;
   // Memoised so the fallback `[]` is a stable reference: an inline default would
   // change identity on every render and invalidate the context value memo.
-  const widgetPlacements = useMemo(() => theme.widgets ?? [], [theme.widgets]);
+  const widgetPlacements = useMemo(() => (Array.isArray(theme.widgets) ? theme.widgets : []), [theme.widgets]);
 
   const registerWidgets = useCallback((meta: WidgetMeta[]) => {
     setWidgetMetaMap((prev) => {
@@ -76,9 +77,9 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
       const instance = `${id}#${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
       // Spawn top-right, stacking down and wrapping left — fitted so new
       // widgets never spawn inside the header, cut off, or overlapping.
-      const slot = nextWidgetSlot(themeRef.current.widgets ?? [], size, bounds);
+      const slot = nextWidgetSlot(Array.isArray(themeRef.current.widgets) ? themeRef.current.widgets : [], size, bounds);
       const fitted = fitWidgetRect({ ...slot, w: size.w, h: size.h }, bounds);
-      setTheme((prev) => ({ widgets: [...prev.widgets, { id, instance, ...fitted, variant }] }));
+      setTheme((prev) => ({ widgets: [...(Array.isArray(prev.widgets) ? prev.widgets : []), { id, instance, ...fitted, variant }] }));
       sound.click();
       toast.success(`${meta.name} added`);
     },
@@ -87,9 +88,10 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
 
   const removeWidget = useCallback(
     (instance: string) => {
-      const meta = themeRef.current.widgets?.find((p) => p.instance === instance);
+      const currentWidgets = Array.isArray(themeRef.current.widgets) ? themeRef.current.widgets : [];
+      const meta = currentWidgets.find((p) => p.instance === instance);
       variantRectsRef.current.delete(instance);
-      setTheme((prev) => ({ widgets: prev.widgets.filter((p) => p.instance !== instance) }));
+      setTheme((prev) => ({ widgets: (Array.isArray(prev.widgets) ? prev.widgets : []).filter((p) => p.instance !== instance) }));
       sound.close();
       toast.success(meta ? `${widgetMetaMap[meta.id]?.name ?? 'Widget'} removed` : 'Widget removed');
     },
@@ -99,12 +101,13 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
   const updateWidgetPlacement = useCallback(
     (instance: string, patch: Partial<WidgetPlacement>) => {
       // Safety net: placements can never leave the workspace (nor enter the header).
+      const currentWidgets = Array.isArray(themeRef.current.widgets) ? themeRef.current.widgets : [];
       const fitted = fitWidgetRect(
-        { ...(themeRef.current.widgets?.find((w) => w.instance === instance) ?? { x: 0, y: 0, w: 0, h: 0 }), ...patch },
+        { ...(currentWidgets.find((w) => w.instance === instance) ?? { x: 0, y: 0, w: 0, h: 0 }), ...patch },
         lastBoundsRef.current ?? getWorkspaceBounds(themeRef.current),
       );
       setTheme((prev) => ({
-        widgets: prev.widgets.map((p) =>
+        widgets: (Array.isArray(prev.widgets) ? prev.widgets : []).map((p) =>
           p.instance === instance ? { ...p, ...fitWidgetRect({ ...p, ...patch }, lastBoundsRef.current ?? getWorkspaceBounds(themeRef.current)) } : p,
         ),
       }));
@@ -120,10 +123,21 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
     [setTheme],
   );
 
+  const updateWidgetSettings = useCallback(
+    (instance: string, patch: WidgetSettings) => {
+      setTheme((prev) => ({
+        widgets: (Array.isArray(prev.widgets) ? prev.widgets : []).map((p) =>
+          p.instance === instance ? { ...p, settings: { ...(p.settings ?? {}), ...patch } } : p,
+        ),
+      }));
+    },
+    [setTheme],
+  );
+
   const moveWidgetVariant = useCallback(
     (instance: string, variant: WidgetVariant) => {
       setTheme((prev) => ({
-        widgets: prev.widgets.map((p) => {
+        widgets: (Array.isArray(prev.widgets) ? prev.widgets : []).map((p) => {
           if (p.instance !== instance) return p;
           const meta = widgetMetaMap[p.id];
           const targetSize = meta?.variants[variant] ?? { w: p.w, h: p.h };
@@ -158,7 +172,7 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
     const reflow = () => {
       const b = getWorkspaceBounds(themeRef.current);
       const prev = lastBoundsRef.current;
-      const widgets = (themeRef.current.widgets ?? []).map((p) => {
+      const widgets = (Array.isArray(themeRef.current.widgets) ? themeRef.current.widgets : []).map((p) => {
         const cur = { x: p.x, y: p.y, w: p.w, h: p.h };
         // First run (or after a bar overhaul): just clamp into place; there
         // is no meaningful "old" position to follow.
@@ -194,11 +208,12 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
       addWidget,
       removeWidget,
       updateWidgetPlacement,
+      updateWidgetSettings,
       moveWidgetVariant,
     }),
     [
       widgetMetaMap, registerWidgets, widgetPlacements,
-      addWidget, removeWidget, updateWidgetPlacement, moveWidgetVariant,
+      addWidget, removeWidget, updateWidgetPlacement, updateWidgetSettings, moveWidgetVariant,
     ],
   );
 

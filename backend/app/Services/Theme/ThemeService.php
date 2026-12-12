@@ -21,8 +21,13 @@ class ThemeService
         $row = ThemeSetting::query()->first();
         $settings = $row?->settings;
 
-        if (is_array($settings) && $this->isLegacyStartup($settings['startupWindows'] ?? null)) {
-            $settings['startupWindows'] = [];
+        if (is_array($settings)) {
+            if (! isset($settings['widgets']) || ! is_array($settings['widgets'])) {
+                $settings['widgets'] = [];
+            }
+            if ($this->isLegacyStartup($settings['startupWindows'] ?? null)) {
+                $settings['startupWindows'] = [];
+            }
         }
 
         return ['theme' => $settings, 'exists' => $row !== null];
@@ -33,6 +38,9 @@ class ThemeService
     {
         $existing = ThemeSetting::query()->first();
         $merged = array_merge($existing?->settings ?? [], $validated);
+        if (! isset($merged['widgets']) || ! is_array($merged['widgets'])) {
+            $merged['widgets'] = [];
+        }
         if ($this->isLegacyStartup($merged['startupWindows'] ?? null)) {
             $merged['startupWindows'] = [];
         }

@@ -113,4 +113,46 @@ class GitHubStatsTest extends TestCase
 
         (new GitHubStatsService)->stats();
     }
+
+    public function test_username_override_uses_the_requested_profile(): void
+    {
+        config()->set('services.github.token', null);
+        Http::fake([
+            'api.github.com/users/octocat' => Http::response([
+                'public_repos' => 8,
+                'followers' => 7,
+            ], 200),
+            'api.github.com/users/octocat/repos*' => Http::response([
+                ['language' => 'PHP', 'stargazers_count' => 4, 'forks_count' => 1],
+            ], 200),
+        ]);
+
+        $stats = (new GitHubStatsService)->stats('octocat');
+
+        $this->assertSame('octocat', $stats['username']);
+        $this->assertSame(8, $stats['publicRepos']);
+        $this->assertSame(7, $stats['followers']);
+    }
+
+    public function test_stats_endpoint_accepts_a_username_override(): void
+    {
+        config()->set('services.github.token', null);
+        Http::fake([
+            'api.github.com/users/octocat' => Http::response([
+                'public_repos' => 8,
+                'followers' => 7,
+            ], 200),
+            'api.github.com/users/octocat/repos*' => Http::response([], 200),
+        ]);
+
+        $this->getJson('/api/github/stats?username=octocat')
+            ->assertOk()
+            ->assertJsonPath('data.username', 'octocat');
+    }
+
+    public function test_stats_endpoint_rejects_an_invalid_username(): void
+    {
+        $this->getJson('/api/github/stats?username=not%20valid')
+            ->assertStatus(422);
+    }
 }

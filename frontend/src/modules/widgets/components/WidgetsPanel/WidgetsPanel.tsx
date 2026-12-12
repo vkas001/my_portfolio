@@ -3,6 +3,7 @@ import { useShellUI } from '@/context/ShellUIContext';
 import { useWidgets } from '@/context/WidgetsContext';
 import WidgetCard from '@/modules/widgets/components/WidgetCard/WidgetCard';
 import { WIDGET_DEFS } from '@/modules/widgets';
+import { resolveWidgetSettings } from '@/modules/widgets/lib/settings';
 
 export default function WidgetsPanel() {
   const { widgetsOpen } = useShellUI();
@@ -24,7 +25,7 @@ export default function WidgetsPanel() {
           const Comp = meta.component;
           return (
             <WidgetCard key={p.instance} placement={p}>
-              <Comp />
+              <Comp settings={resolveWidgetSettings(meta, p.settings)} />
             </WidgetCard>
           );
         })}

@@ -22,7 +22,7 @@ function CvAvatar({ src, name }: { src: string | null; name: string }) {
 
 export default function CvPreview({ cv }: { cv: CvData }) {
   const { profile } = cv;
-  const socials = profile.socials.filter((social) => social.icon !== 'email');
+  const socials = (Array.isArray(profile.socials) ? profile.socials : []).filter((social) => social.icon !== 'email');
 
   return (
     <article id="cv-paper" className="cv-paper" aria-label={`${profile.name} CV`}>

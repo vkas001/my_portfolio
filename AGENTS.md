@@ -102,3 +102,26 @@ ask before pulling in more.
   bearer tokens (`auth_tokens`, `auth.token` middleware) — no Sanctum.
 - **Docs are not code:** only create documentation files when explicitly asked.
 - **Be concise** in explanations — focus on what matters.
+---
+
+## Deployment safety (production)
+
+This project is deployed to a live server. **No current data may be lost by a
+deploy or migration.** Follow these rules every time:
+
+- **Never overwrite production data stores.** Exclude from any file sync:
+  `.env`, `vendor/`, `node_modules/`, `storage/`, `database/*.sqlite`,
+  `bootstrap/cache/`, `public/storage`. Never `--delete` those paths. If a
+  backend sync drops the `public/storage` symlink, recreate it immediately with
+  `php artisan storage:link` and verify a known `/storage/...` URL returns 200.
+- **Frontend builds must use the production API origin:**
+  `VITE_API_URL=https://api.limbubikash.com.np/api` (not `/api`).
+- **Back up before touching prod.** Dump the MySQL database and snapshot
+  `storage/` before a deploy or migration.
+- **Migrations:** additive-only, idempotent guards, test on SQLite `:memory:`,
+  back up DB, enable maintenance mode, run `php artisan migrate`, then disable
+  maintenance mode. Never `migrate:fresh`/`migrate:rollback` in production.
+- **After deploy:** run `php artisan optimize:clear`, verify `/api/health` or a
+  key endpoint, and smoke-test the live site in a desktop-width browser.
+
+Deployment targets and credentials live in the task context; do not commit them.

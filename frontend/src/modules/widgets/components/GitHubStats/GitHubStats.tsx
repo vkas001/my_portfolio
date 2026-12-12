@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
-import { fetchGitHubStats } from '@/modules/widgets/lib/services';
+import { fetchGitHubStats, normalizeGitHubUsername } from '@/modules/widgets/lib/services';
 import { fallbackStats } from '@/modules/widgets/lib/seeds';
 import { useTheme } from '@/context/ThemeContext';
+import type { WidgetProps } from '@/types';
 import type { GitHubStats } from '@shared/types';
 import { Star, GitFork, Users, BookOpen } from 'lucide-react';
 
-export default function GitHubStats() {
+export default function GitHubStats({ settings }: WidgetProps) {
   const [stats, setStats] = useState<GitHubStats | null>(null);
+  const username = normalizeGitHubUsername(typeof settings.username === 'string' ? settings.username : '');
+  const showLanguages = settings.showLanguages !== false;
+  const showCalendar = settings.showCalendar !== false;
 
   useEffect(() => {
     let alive = true;
-    fetchGitHubStats().then((s) => { if (alive) setStats(s ?? fallbackStats); });
+    fetchGitHubStats(username || undefined).then((s) => { if (alive) setStats(s ?? fallbackStats); });
     return () => { alive = false; };
-  }, []);
+  }, [username]);
 
   if (!stats) return null;
 
@@ -24,30 +28,32 @@ export default function GitHubStats() {
         <Stat icon={<GitFork size={11} />} label="Forks" value={stats.forksEarned ?? 0} />
         <Stat icon={<Users size={11} />} label="Followers" value={stats.followers} />
       </div>
-      {stats.contributions.length > 0 && (
+      {showCalendar && Array.isArray(stats.contributions) && stats.contributions.length > 0 && (
         <ContributionCalendar
           total={stats.contributionsLastYear}
           days={stats.contributions}
         />
       )}
-      <div className="flex flex-col gap-1 mt-auto">
-        {stats.languages.slice(0, 3).map((l) => (
-          <a
-            key={l.name}
-            href={`https://github.com/${stats.username}?tab=repositories&q=&type=&language=${encodeURIComponent(l.name)}`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`${l.name} repositories on GitHub`}
-            title={`Browse ${stats.username}'s ${l.name} repos`}
-            className="group flex items-center gap-2 rounded px-1 -mx-1 transition-colors hover:bg-[var(--accent-soft)]"
-          >
-            <span className="text-[10px] w-20 truncate group-hover:underline underline-offset-2" style={{ color: 'var(--text-mid)' }}>{l.name}</span>
-            <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--accent-soft)' }}>
-              <div className="h-full rounded-full" style={{ width: `${l.percent}%`, background: 'var(--accent)' }} />
-            </div>
-          </a>
-        ))}
-      </div>
+      {showLanguages && (
+        <div className="flex flex-col gap-1 mt-auto">
+          {(Array.isArray(stats.languages) ? stats.languages : []).slice(0, 3).map((l) => (
+            <a
+              key={l.name}
+              href={`https://github.com/${stats.username}?tab=repositories&q=&type=&language=${encodeURIComponent(l.name)}`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${l.name} repositories on GitHub`}
+              title={`Browse ${stats.username}'s ${l.name} repos`}
+              className="group flex items-center gap-2 rounded px-1 -mx-1 transition-colors hover:bg-[var(--accent-soft)]"
+            >
+              <span className="text-[10px] w-20 truncate group-hover:underline underline-offset-2" style={{ color: 'var(--text-mid)' }}>{l.name}</span>
+              <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--accent-soft)' }}>
+                <div className="h-full rounded-full" style={{ width: `${l.percent}%`, background: 'var(--accent)' }} />
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
